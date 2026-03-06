@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import DeleteImageButton from "./DeleteImageButton";
 
 export default async function EditImagePage({
   params,
@@ -27,8 +28,7 @@ export default async function EditImagePage({
     redirect("/admin/images");
   }
 
-  // Server Actions - close over `id` from the outer scope
-  async function updateImage(formData: FormData) {
+  async function updateImage(imageId: string, formData: FormData) {
     "use server";
     const a = createAdminClient();
     await a
@@ -39,19 +39,22 @@ export default async function EditImagePage({
         is_public: formData.get("is_public") === "true",
         is_common_use: formData.get("is_common_use") === "true",
       })
-      .eq("id", id);
+      .eq("id", imageId);
     redirect("/admin/images");
   }
 
-  async function deleteImage() {
+  async function deleteImage(imageId: string) {
     "use server";
     const a = createAdminClient();
-    const { error } = await a.from("images").delete().eq("id", id);
+    const { error } = await a.from("images").delete().eq("id", imageId);
     if (error) {
-      redirect(`/admin/images/${id}?error=has_references`);
+      redirect(`/admin/images/${imageId}?error=has_references`);
     }
     redirect("/admin/images");
   }
+
+  const updateImageBound = updateImage.bind(null, id);
+  const deleteImageBound = deleteImage.bind(null, id);
 
   return (
     <div className="space-y-6 max-w-2xl">
@@ -111,7 +114,7 @@ export default async function EditImagePage({
         </div>
 
         {/* Edit form */}
-        <form action={updateImage} className="space-y-4">
+        <form action={updateImageBound} className="space-y-4">
           <div className="space-y-1.5">
             <label className="text-sm text-zinc-400">Description</label>
             <textarea
@@ -192,22 +195,7 @@ export default async function EditImagePage({
           Deleting an image is permanent and will fail if it has associated
           captions ({captionCount ?? 0} caption(s) currently).
         </p>
-        <form action={deleteImage}>
-          <button
-            type="submit"
-            className="px-4 py-2 rounded-xl bg-red-600/20 text-red-400 border border-red-500/30 text-sm hover:bg-red-600/30 transition-colors"
-            onClick={(e) => {
-              if (
-                !confirm(
-                  `Delete this image? This cannot be undone. It has ${captionCount ?? 0} caption(s).`
-                )
-              )
-                e.preventDefault();
-            }}
-          >
-            Delete Image
-          </button>
-        </form>
+        <DeleteImageButton action={deleteImageBound} captionCount={captionCount ?? 0} />
       </div>
     </div>
   );
