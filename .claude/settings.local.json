@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd /c/Workspace/humorproj-part2 && vercel link --yes --team advitas-projects-955d29b9 2>&1)",
+      "mcp__supabase__execute_sql"
+    ]
+  }
+}

@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import Image from "next/image";
 import Link from "next/link";
+import Pagination from "@/app/admin/components/Pagination";
 
 export default async function ImagesPage({
   searchParams,
@@ -39,6 +40,14 @@ export default async function ImagesPage({
           </p>
         </div>
 
+        <div className="flex items-center gap-3 flex-wrap">
+          <Link
+            href="/admin/images/new"
+            className="px-4 py-2 rounded-lg bg-violet-600 text-white text-sm font-medium hover:bg-violet-500 transition-colors"
+          >
+            + Upload Image
+          </Link>
+
         {/* Search */}
         <form method="GET" action="/admin/images" className="flex gap-2">
           <input
@@ -62,6 +71,7 @@ export default async function ImagesPage({
             </a>
           )}
         </form>
+        </div>
       </div>
 
       {/* Image grid */}
@@ -138,30 +148,7 @@ export default async function ImagesPage({
         <p className="text-zinc-500 text-sm text-center py-12">No images found.</p>
       )}
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center gap-2">
-          {page > 0 && (
-            <a
-              href={`/admin/images?page=${page - 1}${q ? `&q=${q}` : ""}`}
-              className="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 text-sm hover:bg-zinc-700 transition-colors"
-            >
-              Previous
-            </a>
-          )}
-          <span className="text-zinc-500 text-sm">
-            Page {page + 1} of {totalPages}
-          </span>
-          {page < totalPages - 1 && (
-            <a
-              href={`/admin/images?page=${page + 1}${q ? `&q=${q}` : ""}`}
-              className="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 text-sm hover:bg-zinc-700 transition-colors"
-            >
-              Next
-            </a>
-          )}
-        </div>
-      )}
+      <Pagination currentPage={page} totalPages={totalPages} basePath="/admin/images" extraParams={{ q: q ?? "" }} />
     </div>
   );
 }

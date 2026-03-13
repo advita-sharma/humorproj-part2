@@ -1,4 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import Link from "next/link";
+import Pagination from "@/app/admin/components/Pagination";
 
 export default async function UsersPage({
   searchParams,
@@ -7,7 +9,7 @@ export default async function UsersPage({
 }) {
   const { page: pageStr } = await searchParams;
   const page = Math.max(0, parseInt(pageStr ?? "0"));
-  const perPage = 40;
+  const perPage = 50;
 
   const admin = createAdminClient();
 
@@ -40,6 +42,7 @@ export default async function UsersPage({
               <th className="text-left px-4 py-3 text-zinc-500 font-medium">Email</th>
               <th className="text-left px-4 py-3 text-zinc-500 font-medium">Joined</th>
               <th className="text-left px-4 py-3 text-zinc-500 font-medium">Flags</th>
+              <th className="px-4 py-3 w-16"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-800">
@@ -72,36 +75,21 @@ export default async function UsersPage({
                     )}
                   </div>
                 </td>
+                <td className="px-4 py-3 text-right">
+                  <Link
+                    href={`/admin/users/${u.id}`}
+                    className="text-xs text-violet-400 hover:text-violet-300 transition-colors"
+                  >
+                    View
+                  </Link>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center gap-2">
-          {page > 0 && (
-            <a
-              href={`/admin/users?page=${page - 1}`}
-              className="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 text-sm hover:bg-zinc-700 transition-colors"
-            >
-              Previous
-            </a>
-          )}
-          <span className="text-zinc-500 text-sm">
-            Page {page + 1} of {totalPages}
-          </span>
-          {page < totalPages - 1 && (
-            <a
-              href={`/admin/users?page=${page + 1}`}
-              className="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 text-sm hover:bg-zinc-700 transition-colors"
-            >
-              Next
-            </a>
-          )}
-        </div>
-      )}
+      <Pagination currentPage={page} totalPages={totalPages} basePath="/admin/users" />
     </div>
   );
 }

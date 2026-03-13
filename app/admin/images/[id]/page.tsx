@@ -2,7 +2,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import DeleteImageButton from "./DeleteImageButton";
 
 export default async function EditImagePage({
   params,
@@ -114,7 +113,7 @@ export default async function EditImagePage({
         </div>
 
         {/* Edit form */}
-        <form action={updateImageBound} className="space-y-4">
+        <form id="update-image-form" action={updateImageBound} className="space-y-4">
           <div className="space-y-1.5">
             <label className="text-sm text-zinc-400">Description</label>
             <textarea
@@ -174,6 +173,7 @@ export default async function EditImagePage({
           <div className="flex gap-3 pt-2">
             <button
               type="submit"
+              form="update-image-form"
               className="flex-1 py-2.5 rounded-xl bg-violet-600 text-white text-sm font-medium hover:bg-violet-500 transition-colors"
             >
               Save Changes
@@ -186,16 +186,11 @@ export default async function EditImagePage({
             </Link>
           </div>
         </form>
-      </div>
-
-      {/* Danger zone */}
-      <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-5 space-y-3">
-        <h3 className="text-sm font-medium text-red-400">Danger Zone</h3>
-        <p className="text-xs text-zinc-500">
-          Deleting an image is permanent and will fail if it has associated
-          captions ({captionCount ?? 0} caption(s) currently).
-        </p>
-        <DeleteImageButton action={deleteImageBound} captionCount={captionCount ?? 0} />
+        <form action={deleteImageBound} className="pt-1">
+          <button type="submit" className="w-full py-2 rounded-xl bg-red-600/10 border border-red-600/20 text-red-400 text-sm hover:bg-red-600/20 transition-colors">
+            Delete Image
+          </button>
+        </form>
       </div>
     </div>
   );

@@ -1,5 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import Image from "next/image";
+import Link from "next/link";
+import Pagination from "@/app/admin/components/Pagination";
 
 export default async function CaptionsPage({
   searchParams,
@@ -8,7 +10,7 @@ export default async function CaptionsPage({
 }) {
   const { page: pageStr, flavor } = await searchParams;
   const page = Math.max(0, parseInt(pageStr ?? "0"));
-  const perPage = 30;
+  const perPage = 50;
 
   const admin = createAdminClient();
 
@@ -24,14 +26,12 @@ export default async function CaptionsPage({
       `id, content, like_count, is_public, is_featured, created_datetime_utc,
        profiles(first_name, last_name, email),
        humor_flavors(slug),
-       images(url)`,
-      { count: "exact" }
+       images(url)`
     )
     .order("created_datetime_utc", { ascending: false })
-    .range(page * perPage, (page + 1) * perPage - 1);
+    .range(page * perPage, (page + 1) * perPage); // fetch perPage+1 to detect next page
 
   if (flavor) {
-    // Filter by humor flavor slug via joined table
     const { data: flavorRow } = await admin
       .from("humor_flavors")
       .select("id")
@@ -42,8 +42,9 @@ export default async function CaptionsPage({
     }
   }
 
-  const { data: captions, count } = await query;
-  const totalPages = Math.ceil((count ?? 0) / perPage);
+  const { data: rawCaptions } = await query;
+  const hasNextPage = (rawCaptions?.length ?? 0) > perPage;
+  const captions = rawCaptions?.slice(0, perPage) ?? [];
 
   return (
     <div className="space-y-6">
@@ -51,7 +52,7 @@ export default async function CaptionsPage({
         <div>
           <h1 className="text-2xl font-bold text-white">Captions</h1>
           <p className="text-zinc-500 text-sm mt-1">
-            {count?.toLocaleString() ?? 0} total
+            Page {page + 1}
           </p>
         </div>
 
@@ -87,7 +88,7 @@ export default async function CaptionsPage({
       </div>
 
       <div className="space-y-2">
-        {(captions ?? []).map((cap) => {
+        {captions.map((cap) => {
           const author = cap.profiles as unknown as {
             first_name: string | null;
             last_name: string | null;
@@ -100,9 +101,10 @@ export default async function CaptionsPage({
             : author?.email ?? "Unknown";
 
           return (
-            <div
+            <Link
               key={cap.id}
-              className="flex gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 hover:bg-zinc-900 transition-colors"
+              href={`/admin/captions/${cap.id}`}
+              className="flex gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 hover:bg-zinc-900 transition-colors cursor-pointer"
             >
               {/* Image thumbnail */}
               <div className="relative w-14 h-14 shrink-0 rounded-xl overflow-hidden bg-zinc-800">
@@ -160,41 +162,18 @@ export default async function CaptionsPage({
                 </p>
                 <p className="text-xs text-zinc-600">likes</p>
               </div>
-            </div>
+            </Link>
           );
         })}
       </div>
 
-      {(captions ?? []).length === 0 && (
+      {captions.length === 0 && (
         <p className="text-zinc-500 text-sm text-center py-12">
           No captions found.
         </p>
       )}
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center gap-2">
-          {page > 0 && (
-            <a
-              href={`/admin/captions?page=${page - 1}${flavor ? `&flavor=${flavor}` : ""}`}
-              className="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 text-sm hover:bg-zinc-700 transition-colors"
-            >
-              Previous
-            </a>
-          )}
-          <span className="text-zinc-500 text-sm">
-            Page {page + 1} of {totalPages}
-          </span>
-          {page < totalPages - 1 && (
-            <a
-              href={`/admin/captions?page=${page + 1}${flavor ? `&flavor=${flavor}` : ""}`}
-              className="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 text-sm hover:bg-zinc-700 transition-colors"
-            >
-              Next
-            </a>
-          )}
-        </div>
-      )}
+      <Pagination currentPage={page} hasNextPage={hasNextPage} basePath="/admin/captions" extraParams={{ flavor: flavor ?? "" }} />
     </div>
   );
 }
