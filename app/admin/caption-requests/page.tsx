@@ -15,7 +15,7 @@ export default async function CaptionRequestsPage({
   const { data: requests, count } = await admin
     .from("caption_requests")
     .select(
-      "id, created_datetime_utc, profiles(email), images(image_description)",
+      "id, created_datetime_utc, profiles!profile_id(email), images(image_description)",
       { count: "exact" }
     )
     .order("created_datetime_utc", { ascending: false })

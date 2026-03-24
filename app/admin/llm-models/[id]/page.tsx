@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 
@@ -26,11 +27,15 @@ export default async function EditLLMModelPage({
     const providerIdRaw = formData.get("llm_provider_id") as string;
     const providerModelId = (formData.get("provider_model_id") as string).trim();
 
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
     await a.from("llm_models").update({
       name,
       llm_provider_id: providerIdRaw ? parseInt(providerIdRaw, 10) : null,
       provider_model_id: providerModelId || null,
       is_temperature_supported: formData.get("is_temperature_supported") === "true",
+      modified_by_user_id: user?.id,
     }).eq("id", modelId);
     redirect("/admin/llm-models");
   }

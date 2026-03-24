@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 
@@ -12,12 +13,17 @@ export default async function NewTermPage() {
     const priorityRaw = formData.get("priority") as string;
     const termTypeRaw = formData.get("term_type_id") as string;
 
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
     await a.from("terms").insert({
       term,
       definition: (formData.get("definition") as string) || null,
       example: (formData.get("example") as string) || null,
       priority: priorityRaw ? parseInt(priorityRaw, 10) : 0,
       term_type_id: termTypeRaw ? parseInt(termTypeRaw, 10) : null,
+      created_by_user_id: user?.id,
+      modified_by_user_id: user?.id,
     });
     redirect("/admin/terms");
   }

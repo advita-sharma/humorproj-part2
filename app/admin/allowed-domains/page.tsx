@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
@@ -15,7 +16,9 @@ export default async function AllowedDomainsPage() {
     const a = createAdminClient();
     const domain = (formData.get("apex_domain") as string).trim().toLowerCase();
     if (!domain) redirect("/admin/allowed-domains");
-    await a.from("allowed_signup_domains").insert({ apex_domain: domain });
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    await a.from("allowed_signup_domains").insert({ apex_domain: domain, created_by_user_id: user?.id, modified_by_user_id: user?.id });
     revalidatePath("/admin/allowed-domains");
   }
 
@@ -34,7 +37,9 @@ export default async function AllowedDomainsPage() {
       revalidatePath("/admin/allowed-domains");
       return;
     }
-    await a.from("allowed_signup_domains").update({ apex_domain: domain }).eq("id", id);
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    await a.from("allowed_signup_domains").update({ apex_domain: domain, modified_by_user_id: user?.id }).eq("id", id);
     revalidatePath("/admin/allowed-domains");
   }
 

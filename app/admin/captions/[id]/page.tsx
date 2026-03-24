@@ -14,7 +14,7 @@ export default async function CaptionDetailPage({
   const { data: caption } = await admin
     .from("captions")
     .select(
-      `*, profiles(first_name, last_name, email), humor_flavors(slug), images(url, image_description)`
+      `*, profiles!profile_id(first_name, last_name, email), humor_flavors(slug), images(url, image_description)`
     )
     .eq("id", id)
     .single();

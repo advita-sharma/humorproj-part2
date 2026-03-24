@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 
@@ -8,7 +9,9 @@ export default async function NewLLMProviderPage() {
     const a = createAdminClient();
     const name = (formData.get("name") as string).trim();
     if (!name) redirect("/admin/llm-providers/new");
-    await a.from("llm_providers").insert({ name });
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    await a.from("llm_providers").insert({ name, created_by_user_id: user?.id, modified_by_user_id: user?.id });
     redirect("/admin/llm-providers");
   }
 

@@ -69,6 +69,8 @@ export default function UploadImagePage() {
         is_public: isPublic,
         is_common_use: isCommonUse,
         profile_id: user?.id ?? null,
+        created_by_user_id: user?.id,
+        modified_by_user_id: user?.id,
       });
 
       if (insertError) {

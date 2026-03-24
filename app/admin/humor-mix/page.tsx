@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
@@ -19,7 +20,9 @@ export default async function HumorMixPage() {
     if (isNaN(captionCount) || captionCount < 0) {
       redirect("/admin/humor-mix");
     }
-    await a.from("humor_flavor_mix").update({ caption_count: captionCount }).eq("id", mixId);
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    await a.from("humor_flavor_mix").update({ caption_count: captionCount, modified_by_user_id: user?.id }).eq("id", mixId);
     revalidatePath("/admin/humor-mix");
   }
 

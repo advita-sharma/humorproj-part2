@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -30,6 +31,8 @@ export default async function EditImagePage({
   async function updateImage(imageId: string, formData: FormData) {
     "use server";
     const a = createAdminClient();
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
     await a
       .from("images")
       .update({
@@ -37,6 +40,7 @@ export default async function EditImagePage({
         additional_context: (formData.get("additional_context") as string) || null,
         is_public: formData.get("is_public") === "true",
         is_common_use: formData.get("is_common_use") === "true",
+        modified_by_user_id: user?.id,
       })
       .eq("id", imageId);
     redirect("/admin/images");

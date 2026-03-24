@@ -9,7 +9,6 @@ import {
   Image,
   MessageSquare,
   Drama,
-  ClipboardList,
   Sliders,
   BookOpen,
   Inbox,
@@ -51,7 +50,6 @@ const navGroups: NavGroup[] = [
     label: "Config",
     items: [
       { href: "/admin/humor-flavors", label: "Humor Flavors", Icon: Drama },
-      { href: "/admin/humor-flavor-steps", label: "Flavor Steps", Icon: ClipboardList },
       { href: "/admin/humor-mix", label: "Humor Mix", Icon: Sliders },
       { href: "/admin/terms", label: "Terms", Icon: BookOpen },
       { href: "/admin/caption-requests", label: "Caption Requests", Icon: Inbox },

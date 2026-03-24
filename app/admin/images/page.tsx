@@ -17,7 +17,7 @@ export default async function ImagesPage({
   let query = admin
     .from("images")
     .select(
-      "id, url, image_description, is_public, is_common_use, created_datetime_utc, profiles(first_name, last_name, email)",
+      "id, url, image_description, is_public, is_common_use, created_datetime_utc, profiles!profile_id(first_name, last_name, email)",
       { count: "exact" }
     )
     .order("created_datetime_utc", { ascending: false })

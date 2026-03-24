@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 
@@ -24,12 +25,16 @@ export default async function EditCaptionExamplePage({
     const priorityRaw = formData.get("priority") as string;
     const imageIdRaw = (formData.get("image_id") as string).trim();
 
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
     await a.from("caption_examples").update({
       image_description: (formData.get("image_description") as string) || null,
       caption: (formData.get("caption") as string) || null,
       explanation: (formData.get("explanation") as string) || null,
       priority: priorityRaw ? parseInt(priorityRaw, 10) : 0,
       image_id: imageIdRaw || null,
+      modified_by_user_id: user?.id,
     }).eq("id", exampleId);
     redirect("/admin/caption-examples");
   }

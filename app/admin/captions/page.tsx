@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import Image from "next/image";
 import Link from "next/link";
 import Pagination from "@/app/admin/components/Pagination";
+import CaptionFlavorFilter from "./CaptionFlavorFilter";
 
 export default async function CaptionsPage({
   searchParams,
@@ -24,7 +25,7 @@ export default async function CaptionsPage({
     .from("captions")
     .select(
       `id, content, like_count, is_public, is_featured, created_datetime_utc,
-       profiles(first_name, last_name, email),
+       profiles!profile_id(first_name, last_name, email),
        humor_flavors(slug),
        images(url)`
     )
@@ -57,34 +58,7 @@ export default async function CaptionsPage({
         </div>
 
         {/* Flavor filter */}
-        <form method="GET" action="/admin/captions" className="flex gap-2">
-          <select
-            name="flavor"
-            defaultValue={flavor ?? ""}
-            className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-200 focus:outline-none focus:border-violet-500"
-          >
-            <option value="">All flavors</option>
-            {(flavors ?? []).map((f) => (
-              <option key={f.id} value={f.slug}>
-                {f.slug}
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            className="px-3 py-2 rounded-lg bg-violet-600 text-white text-sm hover:bg-violet-500 transition-colors"
-          >
-            Filter
-          </button>
-          {flavor && (
-            <a
-              href="/admin/captions"
-              className="px-3 py-2 rounded-lg bg-zinc-800 text-zinc-400 text-sm hover:bg-zinc-700 transition-colors"
-            >
-              Clear
-            </a>
-          )}
-        </form>
+        <CaptionFlavorFilter flavors={flavors ?? []} currentFlavor={flavor} />
       </div>
 
       <div className="space-y-2">

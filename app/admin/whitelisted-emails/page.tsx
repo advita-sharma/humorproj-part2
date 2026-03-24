@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
@@ -15,7 +16,9 @@ export default async function WhitelistedEmailsPage() {
     const a = createAdminClient();
     const email = (formData.get("email_address") as string).trim().toLowerCase();
     if (!email) redirect("/admin/whitelisted-emails");
-    await a.from("whitelist_email_addresses").insert({ email_address: email });
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    await a.from("whitelist_email_addresses").insert({ email_address: email, created_by_user_id: user?.id, modified_by_user_id: user?.id });
     revalidatePath("/admin/whitelisted-emails");
   }
 
@@ -34,7 +37,9 @@ export default async function WhitelistedEmailsPage() {
       revalidatePath("/admin/whitelisted-emails");
       return;
     }
-    await a.from("whitelist_email_addresses").update({ email_address: email }).eq("id", id);
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    await a.from("whitelist_email_addresses").update({ email_address: email, modified_by_user_id: user?.id }).eq("id", id);
     revalidatePath("/admin/whitelisted-emails");
   }
 
