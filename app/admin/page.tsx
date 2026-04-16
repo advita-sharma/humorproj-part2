@@ -45,7 +45,7 @@ export default async function DashboardPage() {
     admin.from("caption_votes").select("id", { count: "exact", head: true }),
     admin
       .from("caption_votes")
-      .select("created_datetime_utc, vote_value, captions(humor_flavors(slug))")
+      .select("created_datetime_utc, vote_value, captions(id, content, humor_flavors(slug), images(url))")
       .limit(50000),
     admin
       .from("captions")
@@ -174,6 +174,32 @@ export default async function DashboardPage() {
     }))
     .sort((a, b) => a.slug.localeCompare(b.slug));
 
+  // --- Most controversial captions ---
+  type CaptionVoteBucket = { content: string; slug: string; imageUrl: string | null; votes: number[] };
+  const captionVoteBuckets = new Map<string, CaptionVoteBucket>();
+
+  for (const row of rawVotes ?? []) {
+    const cap = row.captions as unknown as { id: string; content: string; humor_flavors: { slug: string } | null; images: { url: string } | null } | null;
+    if (!cap?.id || !cap.content) continue;
+    const slug = cap.humor_flavors?.slug ?? "unknown";
+    if (!captionVoteBuckets.has(cap.id)) {
+      captionVoteBuckets.set(cap.id, { content: cap.content, slug, imageUrl: cap.images?.url ?? null, votes: [] });
+    }
+    captionVoteBuckets.get(cap.id)!.votes.push(row.vote_value);
+  }
+
+  const controversialCaptions = Array.from(captionVoteBuckets.values())
+    .filter((b) => b.votes.length >= 5)
+    .map((b) => {
+      const upvotes = b.votes.filter((v) => v > 0).length;
+      const downvotes = b.votes.filter((v) => v < 0).length;
+      const totalVotes = b.votes.length;
+      const splitRatio = upvotes / totalVotes;
+      return { ...b, upvotes, downvotes, totalVotes, splitRatio };
+    })
+    .filter((c) => c.splitRatio >= 0.4 && c.splitRatio <= 0.6)
+    .sort((a, b) => b.totalVotes - a.totalVotes || Math.abs(0.5 - a.splitRatio) - Math.abs(0.5 - b.splitRatio));
+
   const summaryStats = [
     { label: "Total Captions", value: captionCount ?? 0, color: "violet" },
     { label: "Total Votes", value: voteCount ?? 0, color: "cyan" },
@@ -186,7 +212,7 @@ export default async function DashboardPage() {
     .map((f) => ({ f, top: topByFlavor.get(f.slug) }))
     .filter(
       (x): x is { f: FlavorStat; top: { content: string; likes: number; imageUrl: string | null } } =>
-        x.top !== undefined
+        x.top !== undefined && x.f.upvotes !== 0 && x.f.downvotes !== 0
     );
 
   return (
@@ -308,6 +334,72 @@ export default async function DashboardPage() {
         </section>
       )}
 
+      {/* Polarizing votes */}
+      {controversialCaptions.length > 0 && (
+        <section className="space-y-4">
+          <div>
+            <h2 className="text-lg font-semibold text-white">Polarizing Votes</h2>
+            <p className="text-sm text-zinc-500 mt-0.5">
+              Captions where votes fall between 40/60 and 60/40. Sorted by total votes so higher-volume splits surface first.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            {controversialCaptions.map((c, i) => {
+              const splitPct = c.totalVotes > 0 ? Math.round((c.upvotes / c.totalVotes) * 100) : 50;
+              return (
+                <div key={i} className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-amber-400 uppercase tracking-wide">
+                      {c.slug}
+                    </span>
+                    <span className="text-xs text-zinc-600">{c.totalVotes} votes</span>
+                  </div>
+
+                  {c.imageUrl && (
+                    <div className="relative w-full h-36 rounded-xl overflow-hidden bg-zinc-800">
+                      <Image
+                        src={c.imageUrl}
+                        alt={c.slug}
+                        fill
+                        className="object-cover"
+                        unoptimized
+                      />
+                    </div>
+                  )}
+
+                  <p className="text-sm text-zinc-200 leading-relaxed">
+                    &ldquo;{c.content}&rdquo;
+                  </p>
+
+                  <div className="pt-2 border-t border-zinc-800 space-y-2">
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-1.5 rounded-full overflow-hidden flex">
+                        <div className="h-full bg-emerald-500" style={{ width: `${splitPct}%` }} />
+                        <div className="h-full bg-red-500" style={{ width: `${100 - splitPct}%` }} />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <p className="text-[10px] text-zinc-500">Upvotes</p>
+                        <p className="text-xs font-medium text-emerald-400">{c.upvotes}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-zinc-500">Downvotes</p>
+                        <p className="text-xs font-medium text-red-400">{c.downvotes}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-zinc-500">Split</p>
+                        <p className="text-xs font-medium text-white">{splitPct}%/{100 - splitPct}%</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Formula saturation */}
       <section className="space-y-4">
         <div>
@@ -323,6 +415,7 @@ export default async function DashboardPage() {
             {flavorStats
               .slice()
               .sort((a, b) => b.formulaRate - a.formulaRate)
+              .filter((f) => f.formulaRate > 0)
               .map((f) => (
                 <div key={f.slug} className="flex items-center gap-4">
                   <span className="text-xs text-zinc-400 w-36 truncate shrink-0">
