@@ -27,10 +27,11 @@ export default async function CaptionsPage({
       `id, content, like_count, is_public, is_featured, created_datetime_utc,
        profiles!profile_id(first_name, last_name, email),
        humor_flavors(slug),
-       images(url)`
+       images(url)`,
+      { count: "exact" }
     )
     .order("created_datetime_utc", { ascending: false })
-    .range(page * perPage, (page + 1) * perPage); // fetch perPage+1 to detect next page
+    .range(page * perPage, (page + 1) * perPage - 1);
 
   if (flavor) {
     const { data: flavorRow } = await admin
@@ -43,9 +44,8 @@ export default async function CaptionsPage({
     }
   }
 
-  const { data: rawCaptions } = await query;
-  const hasNextPage = (rawCaptions?.length ?? 0) > perPage;
-  const captions = rawCaptions?.slice(0, perPage) ?? [];
+  const { data: captions, count } = await query;
+  const totalPages = Math.ceil((count ?? 0) / perPage);
 
   return (
     <div className="space-y-6">
@@ -53,7 +53,7 @@ export default async function CaptionsPage({
         <div>
           <h1 className="text-2xl font-bold text-white">Captions</h1>
           <p className="text-zinc-500 text-sm mt-1">
-            Page {page + 1}
+            {count?.toLocaleString() ?? 0} captions
           </p>
         </div>
 
@@ -147,7 +147,7 @@ export default async function CaptionsPage({
         </p>
       )}
 
-      <Pagination currentPage={page} hasNextPage={hasNextPage} basePath="/admin/captions" extraParams={{ flavor: flavor ?? "" }} />
+      <Pagination currentPage={page} totalPages={totalPages} basePath="/admin/captions" extraParams={{ flavor: flavor ?? "" }} />
     </div>
   );
 }

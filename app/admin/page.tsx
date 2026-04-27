@@ -267,7 +267,7 @@ export default async function DashboardPage() {
 
                 {/* Image */}
                 {top.imageUrl && (
-                  <div className="relative w-full h-36 rounded-xl overflow-hidden bg-zinc-800">
+                  <div className="relative w-full h-56 rounded-xl overflow-hidden bg-zinc-800">
                     <Image
                       src={top.imageUrl}
                       alt={f.slug}
@@ -356,7 +356,7 @@ export default async function DashboardPage() {
                   </div>
 
                   {c.imageUrl && (
-                    <div className="relative w-full h-36 rounded-xl overflow-hidden bg-zinc-800">
+                    <div className="relative w-full h-56 rounded-xl overflow-hidden bg-zinc-800">
                       <Image
                         src={c.imageUrl}
                         alt={c.slug}

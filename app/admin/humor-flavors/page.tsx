@@ -1,21 +1,48 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import Link from "next/link";
+import Pagination from "@/app/admin/components/Pagination";
+import SearchInput from "@/app/admin/components/SearchInput";
 
-export default async function HumorFlavorsPage() {
+export default async function HumorFlavorsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; q?: string }>;
+}) {
+  const { page: pageStr, q } = await searchParams;
+  const page = Math.max(0, parseInt(pageStr ?? "0"));
+  const perPage = 50;
+
   const admin = createAdminClient();
 
-  const { data: flavors, count } = await admin
+  let query = admin
     .from("humor_flavors")
     .select("id, slug, description, created_datetime_utc", { count: "exact" })
-    .order("id", { ascending: true });
+    .order("id", { ascending: true })
+    .range(page * perPage, (page + 1) * perPage - 1);
+
+  if (q) {
+    query = query.or(`slug.ilike.%${q}%,description.ilike.%${q}%`);
+  }
+
+  const { data: flavors, count } = await query;
+
+  const totalPages = Math.ceil((count ?? 0) / perPage);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Humor Flavors</h1>
-        <p className="text-zinc-500 text-sm mt-1">
-          {count?.toLocaleString() ?? 0} flavors
-        </p>
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-white">Humor Flavors</h1>
+          <p className="text-zinc-500 text-sm mt-1">
+            {count?.toLocaleString() ?? 0} flavors
+          </p>
+        </div>
+        <SearchInput
+          basePath="/admin/humor-flavors"
+          paramName="q"
+          placeholder="Search by slug or description…"
+          currentValue={q ?? ""}
+        />
       </div>
 
       <div className="rounded-2xl border border-zinc-800 overflow-hidden">
@@ -56,6 +83,8 @@ export default async function HumorFlavorsPage() {
       {(flavors ?? []).length === 0 && (
         <p className="text-zinc-500 text-sm text-center py-12">No humor flavors found.</p>
       )}
+
+      <Pagination currentPage={page} totalPages={totalPages} basePath="/admin/humor-flavors" extraParams={{ q: q ?? "" }} />
     </div>
   );
 }

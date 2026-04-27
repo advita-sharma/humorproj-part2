@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 
 interface PaginationProps {
   currentPage: number;   // 0-indexed
@@ -13,7 +12,6 @@ interface PaginationProps {
 
 export default function Pagination({ currentPage, totalPages, hasNextPage, basePath, extraParams = {} }: PaginationProps) {
   const router = useRouter();
-  const [inputVal, setInputVal] = useState(String(currentPage + 1));
 
   // Simple prev/next mode when total is unknown
   const unknownMode = totalPages === undefined;
@@ -39,18 +37,14 @@ export default function Pagination({ currentPage, totalPages, hasNextPage, baseP
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
-      const parsed = parseInt(inputVal, 10);
-      if (!isNaN(parsed)) {
-        navigate(parsed - 1);
-      }
+      const parsed = parseInt(e.currentTarget.value, 10);
+      if (!isNaN(parsed)) navigate(parsed - 1);
     }
   };
 
-  const handleBlur = () => {
-    const parsed = parseInt(inputVal, 10);
-    if (!isNaN(parsed)) {
-      navigate(parsed - 1);
-    }
+  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    const parsed = parseInt(e.currentTarget.value, 10);
+    if (!isNaN(parsed)) navigate(parsed - 1);
   };
 
   const btnClass = "px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 text-sm hover:bg-zinc-700 transition-colors";
@@ -106,8 +100,7 @@ export default function Pagination({ currentPage, totalPages, hasNextPage, baseP
       <input
         type="number"
         className={inputClass}
-        value={inputVal}
-        onChange={(e) => setInputVal(e.target.value)}
+        defaultValue={currentPage + 1}
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
         min={1}

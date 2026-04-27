@@ -1,19 +1,20 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import Link from "next/link";
 import Pagination from "@/app/admin/components/Pagination";
+import SearchInput from "@/app/admin/components/SearchInput";
 
 export default async function UsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 }) {
-  const { page: pageStr } = await searchParams;
+  const { page: pageStr, q } = await searchParams;
   const page = Math.max(0, parseInt(pageStr ?? "0"));
   const perPage = 50;
 
   const admin = createAdminClient();
 
-  const { data: users, count } = await admin
+  let query = admin
     .from("profiles")
     .select("id, first_name, last_name, email, is_superadmin, is_in_study, created_datetime_utc", {
       count: "exact",
@@ -21,17 +22,29 @@ export default async function UsersPage({
     .order("created_datetime_utc", { ascending: false })
     .range(page * perPage, (page + 1) * perPage - 1);
 
+  if (q) {
+    query = query.or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%,email.ilike.%${q}%`);
+  }
+
+  const { data: users, count } = await query;
+
   const totalPages = Math.ceil((count ?? 0) / perPage);
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white">Users</h1>
           <p className="text-zinc-500 text-sm mt-1">
             {count?.toLocaleString() ?? 0} total profiles
           </p>
         </div>
+        <SearchInput
+          basePath="/admin/users"
+          paramName="q"
+          placeholder="Search by name or email…"
+          currentValue={q ?? ""}
+        />
       </div>
 
       <div className="rounded-2xl border border-zinc-800 overflow-hidden">
@@ -89,7 +102,11 @@ export default async function UsersPage({
         </table>
       </div>
 
-      <Pagination currentPage={page} totalPages={totalPages} basePath="/admin/users" />
+      {(users ?? []).length === 0 && (
+        <p className="text-zinc-500 text-sm text-center py-12">No users found.</p>
+      )}
+
+      <Pagination currentPage={page} totalPages={totalPages} basePath="/admin/users" extraParams={{ q: q ?? "" }} />
     </div>
   );
 }
