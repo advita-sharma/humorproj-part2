@@ -62,7 +62,7 @@ export default async function CaptionsPage({
       </div>
 
       <div className="space-y-2">
-        {captions.map((cap) => {
+        {(captions ?? []).map((cap) => {
           const author = cap.profiles as unknown as {
             first_name: string | null;
             last_name: string | null;
@@ -141,7 +141,7 @@ export default async function CaptionsPage({
         })}
       </div>
 
-      {captions.length === 0 && (
+      {(captions ?? []).length === 0 && (
         <p className="text-zinc-500 text-sm text-center py-12">
           No captions found.
         </p>
